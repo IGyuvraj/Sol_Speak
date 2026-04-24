@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>YK Edits — Video Editor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400;500;600&family=Syne:wght@600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #1a1a1a;   /* main dark bg — like claude.ai */
+      --sidebar:   #141414;
+      --surface:   #212121;
+      --surface2:  #2a2a2a;
+      --border:    #333;
+      --border2:   #2c2c2c;
+      --text:      #ececec;
+      --muted:     #888;
+      --muted2:    #555;
+      --accent:    #c8a84b;
+      --accent-dim:#c8a84b22;
+      --green:     #4ade80;
+      --red:       #f87171;
+      --blue:      #60a5fa;
+      --radius:    10px;
+    }
+
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Geist Mono', monospace;
+      font-size: 13px;
+      font-weight: 300;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      height: 100dvh;
+    }
+
+    /* ═══════════════════════════════════════
+       LEFT SIDEBAR  (like claude.ai sidebar)
+    ═══════════════════════════════════════ */
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border2);
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* brand row */
+    .sb-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border2);
+      flex-shrink: 0;
+    }
+
+    .sb-brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sb-logo {
+      width: 28px; height: 28px;
+      background: var(--accent);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      color: #000;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+
+    .sb-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.3px;
+    }
+
+    .sb-icon-btn {
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .sb-icon-btn:hover { background: var(--surface2); color: var(--text); }
+
+    /* new project btn */
+    .sb-new-btn {
+      margin: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+      text-decoration: none;
+    }
+    .sb-new-btn:hover { background: var(--surface2); color: var(--text); border-color: var(--border); }
+
+    /* nav sections */
+    .sb-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 8px;
+    }
+    .sb-scroll::-webkit-scrollbar { width: 0; }
+
+    .sb-section-label {
+      padding: 14px 16px 4px;
+      font-size: 10px;
+      color: var(--muted2);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+    }
+
+    .sb-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 16px;
+      border-radius: 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background .12s, color .12s;
+      text-decoration: none;
+      position: relative;
+    }
+    .sb-item:hover { background: var(--surface); color: var(--text); }
+    .sb-item.active {
+      background: var(--surface);
+      color: var(--text);
+    }
+    .sb-item.active::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 4px; bottom: 4px;
+      width: 2.5px;
+      background: var(--accent);
+      border-radius: 0 2px 2px 0;
+    }
+
+    .sb-item-icon {
+      width: 16px; height: 16px;
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+    .sb-item.active .sb-item-icon { opacity: 1; }
+
+    .sb-item-badge {
+      margin-left: auto;
+      background: var(--surface2);
+      color: var(--muted);
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border2);
+    }
+
+    .sb-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* sidebar bottom user row */
+    .sb-bottom {
+      border-top: 1px solid var(--border2);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .sb-avatar {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #8b6914);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      color: #000;
+      flex-shrink: 0;
+    }
+
+    .sb-user-info { flex: 1; min-width: 0; }
+    .sb-user-name { font-size: 12px; color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-user-status { font-size: 10px; color: var(--green); display: flex; align-items: center; gap: 4px; }
+    .sb-user-status::before { content:''; width:5px; height:5px; border-radius:50%; background:var(--green); animation: blink 2s infinite; }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ═══════════════════════════════════════
+       MAIN CONTENT  (like claude chat area)
+    ═══════════════════════════════════════ */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      position: relative;
+    }
+
+    /* top nav bar — fixed inside main */
+    .topbar {
+      height: 48px;
+      border-bottom: 1px solid var(--border2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: var(--bg);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .topbar-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-crumb { color: var(--muted); font-weight: 400; }
+    .topbar-sep { color: var(--muted2); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-badge {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 10.5px;
+      color: #166534;
+      background: #14532d22;
+      border: 1px solid #166534aa;
+      border-radius: 100px;
+      padding: 3px 9px;
+    }
+    .topbar-badge::before { content:''; width:5px; height:5px; border-radius:50%; background:var(--green); animation: blink 2s infinite; }
+
+    .topbar-btn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-family: 'Geist Mono', monospace;
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .topbar-btn:hover { background: var(--surface2); color: var(--text); border-color: var(--border); }
+    .topbar-btn.accent { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+    .topbar-btn.accent:hover { opacity: 0.88; }
+
+    /* ── SCROLL AREA (like claude message area) ── */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 0 0 120px; /* space for bottom bar */
+      position: relative;
+    }
+    .scroll-area::-webkit-scrollbar { width: 4px; }
+    .scroll-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* hero block — like the claude.ai "What can I help with?" */
+    .hero-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 24px 40px;
+      text-align: center;
+      min-height: calc(100dvh - 48px - 80px);
+    }
+
+    .hero-icon {
+      width: 52px; height: 52px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px;
+      animation: popIn .5s cubic-bezier(.34,1.56,.64,1) both;
+    }
+
+    @keyframes popIn {
+      from { opacity:0; transform:scale(.7); }
+      to   { opacity:1; transform:scale(1); }
+    }
+
+    .hero-icon svg { width: 26px; height: 26px; }
+
+    .hero-greeting {
+      font-family: 'Instrument Serif', serif;
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.15;
+      margin-bottom: 10px;
+      animation: fadeUp .5s .07s ease both;
+    }
+
+    .hero-greeting em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .hero-sub {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.8;
+      max-width: 460px;
+      margin-bottom: 32px;
+      animation: fadeUp .5s .14s ease both;
+    }
+
+    /* suggestion cards — like claude.ai quick prompts */
+    .suggestion-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 560px;
+      animation: fadeUp .5s .21s ease both;
+    }
+
+    .sug-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, transform .15s;
+      text-align: left;
+      text-decoration: none;
+      display: block;
+    }
+    .sug-card:hover {
+      background: var(--surface2);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .sug-card-top {
+      font-size: 12px;
+      color: var(--text);
+      font-weight: 500;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sug-card-sub {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ── INFO CARDS (below hero, like chat messages) ── */
+    .info-row {
+      padding: 0 24px;
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* section header row */
+    .section-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 24px 0 8px;
+    }
+
+    .section-row-line {
+      flex: 1;
+      height: 1px;
+      background: var(--border2);
+    }
+
+    .section-row-label {
+      font-size: 10px;
+      color: var(--muted2);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      flex-shrink: 0;
+    }
+
+    /* DaVinci card */
+    .dv-big-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .dv-bc-header {
+      background: #111116;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid #222228;
+    }
+
+    .wdot { width: 10px; height: 10px; border-radius: 50%; }
+    .wdot.r { background: #ef4444; }
+    .wdot.y { background: #f59e0b; }
+    .wdot.g { background: #22c55e; }
+
+    .dv-bc-title {
+      margin-left: 6px;
+      font-size: 10.5px;
+      color: var(--muted2);
+      letter-spacing: 0.5px;
+    }
+
+    .dv-bc-tag {
+      margin-left: auto;
+      font-size: 9.5px;
+      background: #c8a84b22;
+      color: var(--accent);
+      border: 1px solid #c8a84b55;
+      border-radius: 4px;
+      padding: 1px 6px;
+    }
+
+    /* fake timeline */
+    .dv-tl {
+      background: #0d0d11;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-bottom: 1px solid #222228;
+    }
+
+    .dv-tl-track {
+      height: 10px;
+      border-radius: 3px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dv-tl-track.v { background: rgba(96,165,250,.12); }
+    .dv-tl-track.v2 { background: rgba(96,165,250,.07); }
+    .dv-tl-track.a { background: rgba(74,222,128,.1); }
+    .dv-tl-track.c { background: rgba(200,168,75,.08); }
+
+    .dv-tl-clip {
+      position: absolute; top: 0; height: 100%; border-radius: 3px;
+    }
+    .v .dv-tl-clip:nth-child(1) { background: #60a5fa; left:3%; width:25%; }
+    .v .dv-tl-clip:nth-child(2) { background: #3b82f6; left:30%; width:38%; }
+    .v .dv-tl-clip:nth-child(3) { background: #2563eb; left:71%; width:22%; }
+    .v2 .dv-tl-clip:nth-child(1){ background: #60a5fa88; left:5%; width:60%; }
+    .a .dv-tl-clip { background: #4ade80; left:2%; width:80%; opacity:.6; }
+    .c .dv-tl-clip { background: var(--accent); left:9%; width:18%; opacity:.8; }
+
+    .dv-playhead {
+      position: absolute; top: -2px; height: calc(100% + 4px);
+      width: 1.5px;
+      background: #ef4444;
+      z-index: 5;
+    }
+
+    .dv-bc-body {
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    .dv-bc-feature {
+      display: flex; flex-direction: column; gap: 4px;
+    }
+
+    .dv-bc-feat-label {
+      font-size: 9.5px;
+      color: var(--muted2);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .dv-bc-feat-val {
+      font-size: 12px;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .dv-bc-actions {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dv-btn-dl {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--accent);
+      color: #000;
+      font-family: 'Geist Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 7px;
+      text-decoration: none;
+      transition: opacity .15s;
+    }
+    .dv-btn-dl:hover { opacity: .85; }
+
+    .dv-btn-docs {
+      display: flex; align-items: center; gap: 6px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-family: 'Geist Mono', monospace;
+      font-size: 11.5px;
+      padding: 7px 14px;
+      border-radius: 7px;
+      text-decoration: none;
+      transition: background .15s, color .15s;
+    }
+    .dv-btn-docs:hover { background: var(--surface2); color: var(--text); }
+
+    /* tool grid */
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tool-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background .15s, border-color .15s;
+    }
+    .tool-item:hover { background: var(--surface2); border-color: var(--muted2); }
+
+    .tool-item-top {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .tool-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    .tool-badge {
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+    .tb-main { background: #c8a84b22; color: var(--accent); border: 1px solid #c8a84b55; }
+    .tb-free { background: #14532d33; color: #4ade80; border: 1px solid #4ade8044; }
+    .tb-pro  { background: #1e293b; color: #94a3b8; border: 1px solid #33415566; }
+
+    .tool-name { font-size: 12px; color: var(--text); font-weight: 500; }
+    .tool-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+    /* links grid */
+    .links-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .link-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--muted);
+      transition: background .12s, color .12s, border-color .12s;
+    }
+    .link-row:hover { background: var(--surface2); color: var(--text); border-color: var(--muted2); }
+
+    .link-row-icon {
+      width: 26px; height: 26px;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .link-row-info { flex: 1; }
+    .link-row-name { font-size: 12px; color: var(--text); }
+    .link-row-url  { font-size: 10px; color: var(--muted2); margin-top: 1px; }
+    .link-row-arr  { font-size: 11px; color: var(--muted2); transition: color .12s, transform .12s; }
+    .link-row:hover .link-row-arr { color: var(--accent); transform: translateX(2px); }
+
+    /* ── BOTTOM INPUT BAR (like claude.ai) ── */
+    .bottom-bar {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 12px 24px 16px;
+      background: linear-gradient(to top, var(--bg) 70%, transparent);
+      z-index: 30;
+    }
+
+    .input-shell {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color .2s;
+    }
+    .input-shell:focus-within { border-color: var(--accent); }
+
+    .input-shell input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'Geist Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 300;
+    }
+    .input-shell input::placeholder { color: var(--muted2); }
+
+    .input-actions { display: flex; align-items: center; gap: 6px; }
+
+    .ia-btn {
+      width: 28px; height: 28px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: background .12s, color .12s;
+    }
+    .ia-btn:hover { background: var(--surface2); color: var(--text); }
+
+    .ia-send {
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #000;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+      transition: opacity .15s;
+    }
+    .ia-send:hover { opacity: .85; }
+
+    .input-hint {
+      max-width: 760px;
+      margin: 5px auto 0;
+      text-align: center;
+      font-size: 10px;
+      color: var(--muted2);
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(12px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .tool-grid { grid-template-columns: 1fr 1fr; }
+      .links-grid { grid-template-columns: 1fr; }
+      .suggestion-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════ SIDEBAR ════════════════════ -->
+<aside class="sidebar">
+
+  <div class="sb-brand">
+    <div class="sb-brand-left">
+      <div class="sb-logo">YK</div>
+      <span class="sb-title">YK Edits</span>
+    </div>
+    <button class="sb-icon-btn" title="New Project">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M8 3v10M3 8h10"/>
+      </svg>
+    </button>
+  </div>
+
+  <a class="sb-new-btn" href="mailto:your@email.com">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+      <path d="M8 3v10M3 8h10"/>
+    </svg>
+    Start a New Project
+  </a>
+
+  <div class="sb-scroll">
+
+    <div class="sb-section-label">Menu</div>
+    <a class="sb-item active" href="#hero">
+      <svg class="sb-item-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+        <rect x="1" y="1" width="6" height="6" rx="1.2"/>
+        <rect x="9" y="1" width="6" height="6" rx="1.2"/>
+        <rect x="1" y="9" width="6" height="6" rx="1.2"/>
+        <rect x="9" y="9" width="6" height="6" rx="1.2"/>
+      </svg>
+      Overview
+    </a>
+    <a class="sb-item" href="#davinci">
+      <svg class="sb-item-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+        <rect x="1" y="2" width="14" height="10" rx="1.5"/>
+        <path d="M6 8l2 2 4-4"/>
+      </svg>
+      DaVinci Resolve
+      <span class="sb-item-badge">Main</span>
+    </a>
+    <a class="sb-item" href="#tools">
+      <svg class="sb-item-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M10.5 1.5l4 4-8 8H2.5v-4l8-8z"/>
+      </svg>
+      Tools
+      <span class="sb-item-badge">6</span>
+    </a>
+    <a class="sb-item" href="#links">
+      <svg class="sb-item-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M6 10a4 4 0 010-5l1.5-1.5a4 4 0 015.6 5.6L11.5 10.5M10 6a4 4 0 010 5l-1.5 1.5a4 4 0 01-5.6-5.6L4.5 5.5"/>
+      </svg>
+      Links
+      <span class="sb-item-badge">12</span>
+    </a>
+
+    <div class="sb-section-label" style="margin-top:6px">Platforms</div>
+    <a class="sb-item" href="https://www.fiverr.com" target="_blank">
+      <div class="sb-dot" style="background:#1dbf73"></div>
+      Fiverr Gig
+    </a>
+    <a class="sb-item" href="https://www.upwork.com" target="_blank">
+      <div class="sb-dot" style="background:#14a800"></div>
+      Upwork Profile
+    </a>
+    <a class="sb-item" href="https://www.internshala.com" target="_blank">
+      <div class="sb-dot" style="background:#ff7043"></div>
+      Internshala
+    </a>
+    <a class="sb-item" href="https://www.youtube.com" target="_blank">
+      <div class="sb-dot" style="background:#ff0000"></div>
+      YouTube Channel
+    </a>
+    <a class="sb-item" href="https://www.instagram.com" target="_blank">
+      <div class="sb-dot" style="background:#e1306c"></div>
+      Instagram
+    </a>
+    <a class="sb-item" href="https://www.twitter.com" target="_blank">
+      <div class="sb-dot" style="background:#1d9bf0"></div>
+      X / Twitter
+    </a>
+
+    <div class="sb-section-label" style="margin-top:6px">Resources</div>
+    <a class="sb-item" href="https://www.blackmagicdesign.com/products/davinciresolve" target="_blank">
+      <div class="sb-dot" style="background:var(--accent)"></div>
+      DaVinci Download
+    </a>
+    <a class="sb-item" href="https://www.pexels.com/videos" target="_blank">
+      <div class="sb-dot" style="background:#05a081"></div>
+      Free Stock Footage
+    </a>
+    <a class="sb-item" href="https://www.epidemicsound.com" target="_blank">
+      <div class="sb-dot" style="background:#60a5fa"></div>
+      Epidemic Sound
+    </a>
+    <a class="sb-item" href="https://www.canva.com" target="_blank">
+      <div class="sb-dot" style="background:#00c4cc"></div>
+      Canva
+    </a>
+    <a class="sb-item" href="https://www.facebook.com" target="_blank">
+      <div class="sb-dot" style="background:#1877f2"></div>
+      Facebook Page
+    </a>
+  </div>
+
+  <div class="sb-bottom">
+    <div class="sb-avatar">YK</div>
+    <div class="sb-user-info">
+      <div class="sb-user-name">YK Edits</div>
+      <div class="sb-user-status">Available for work</div>
+    </div>
+    <button class="sb-icon-btn">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="8" cy="8" r="1.5"/><circle cx="8" cy="3" r="1.5"/><circle cx="8" cy="13" r="1.5"/>
+      </svg>
+    </button>
+  </div>
+</aside>
+
+<!-- ════════════════════ MAIN ════════════════════ -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-title">
+      <span class="topbar-crumb">YK Edits</span>
+      <span class="topbar-sep">/</span>
+      Overview
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-badge">Available for Projects</span>
+      <button class="topbar-btn">Share</button>
+      <a class="topbar-btn accent" href="mailto:your@email.com" style="text-decoration:none; display:flex; align-items:center; height:30px; border-radius:7px; padding:0 12px; font-size:11.5px; font-family:'Geist Mono',monospace; font-weight:600;">Hire Me</a>
+    </div>
+  </div>
+
+  <!-- SCROLL AREA -->
+  <div class="scroll-area" id="scroll-area">
+
+    <!-- HERO -->
+    <div class="hero-block" id="hero">
+      <div class="hero-icon">
+        <svg viewBox="0 0 28 28" fill="none" stroke="#c8a84b" stroke-width="1.8">
+          <rect x="2" y="5" width="24" height="16" rx="2.5"/>
+          <path d="M11 10l6 4-6 4V10z" fill="#c8a84b" stroke="none"/>
+          <path d="M2 21l4-4M26 21l-4-4"/>
+        </svg>
+      </div>
+
+      <h1 class="hero-greeting">
+        Cinematic <em>Video Editing</em><br/>Powered by DaVinci Resolve
+      </h1>
+
+      <p class="hero-sub">
+        Professional cuts, Hollywood-grade colour science, and motion graphics.
+        Based in Ludhiana — delivering globally. Fast turnaround, zero watermarks.
+      </p>
+
+      <div class="suggestion-grid">
+        <a class="sug-card" href="#davinci">
+          <div class="sug-card-top">🎬 DaVinci Resolve</div>
+          <div class="sug-card-sub">Explore my primary editing software and workflow</div>
+        </a>
+        <a class="sug-card" href="#tools">
+          <div class="sug-card-top">🛠 Full Toolkit</div>
+          <div class="sug-card-sub">CapCut, Premiere, After Effects, Canva & more</div>
+        </a>
+        <a class="sug-card" href="https://www.fiverr.com" target="_blank">
+          <div class="sug-card-top">💼 Hire on Fiverr</div>
+          <div class="sug-card-sub">View my gigs and order a video edit today</div>
+        </a>
+        <a class="sug-card" href="#links">
+          <div class="sug-card-top">🔗 All Links</div>
+          <div class="sug-card-sub">Social media, platforms, and resources</div>
+        </a>
+      </div>
+    </div>
+
+    <!-- CONTENT BELOW HERO -->
+    <div class="info-row">
+
+      <!-- DAVINCI SECTION -->
+      <div class="section-row" id="davinci">
+        <div class="section-row-line"></div>
+        <div class="section-row-label">Primary Software</div>
+        <div class="section-row-line"></div>
+      </div>
+
+      <div class="dv-big-card">
+        <div class="dv-bc-header">
+          <div class="wdot r"></div>
+          <div class="wdot y"></div>
+          <div class="wdot g"></div>
+          <span class="dv-bc-title">DaVinci Resolve 19 — Untitled_Project_01.drp</span>
+          <span class="dv-bc-tag">FREE EDITION</span>
+        </div>
+        <div class="dv-tl">
+          <div class="dv-tl-track v">
+            <div class="dv-tl-clip"></div>
+            <div class="dv-tl-clip"></div>
+            <div class="dv-tl-clip"></div>
+            <div class="dv-playhead" id="dv-ph"></div>
+          </div>
+          <div class="dv-tl-track v2"><div class="dv-tl-clip"></div></div>
+          <div class="dv-tl-track a"><div class="dv-tl-clip"></div></div>
+          <div class="dv-tl-track c"><div class="dv-tl-clip"></div></div>
+        </div>
+        <div class="dv-bc-body">
+          <div class="dv-bc-feature">
+            <div class="dv-bc-feat-label">Export</div>
+            <div class="dv-bc-feat-val">4K · H.265</div>
+          </div>
+          <div class="dv-bc-feature">
+            <div class="dv-bc-feat-label">Color Depth</div>
+            <div class="dv-bc-feat-val">32‑bit float</div>
+          </div>
+          <div class="dv-bc-feature">
+            <div class="dv-bc-feat-label">Page</div>
+            <div class="dv-bc-feat-val">Cut + Color</div>
+          </div>
+          <div class="dv-bc-feature">
+            <div class="dv-bc-feat-label">VFX Engine</div>
+            <div class="dv-bc-feat-val">Fusion</div>
+          </div>
+          <div class="dv-bc-feature">
+            <div class="dv-bc-feat-label">Audio</div>
+            <div class="dv-bc-feat-val">Fairlight</div>
+          </div>
+          <div class="dv-bc-feature">
+            <div class="dv-bc-feat-label">Price</div>
+            <div class="dv-bc-feat-val" style="color:var(--green)">Free ✓</div>
+          </div>
+        </div>
+        <div class="dv-bc-actions">
+          <a class="dv-btn-dl" href="https://www.blackmagicdesign.com/products/davinciresolve" target="_blank">
+            ↓ Download Free
+          </a>
+          <a class="dv-btn-docs" href="https://www.blackmagicdesign.com/products/davinciresolve/training" target="_blank">
+            Tutorials →
+          </a>
+        </div>
+      </div>
+
+      <!-- TOOLS -->
+      <div class="section-row" id="tools">
+        <div class="section-row-line"></div>
+        <div class="section-row-label">Full Toolkit</div>
+        <div class="section-row-line"></div>
+      </div>
+
+      <div class="tool-grid">
+        <div class="tool-item">
+          <div class="tool-item-top">
+            <div class="tool-dot" style="background:var(--accent)"></div>
+            <span class="tool-badge tb-main">Main</span>
+          </div>
+          <div class="tool-name">DaVinci Resolve</div>
+          <div class="tool-desc">Editing, colour, VFX, audio — all in one.</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-item-top">
+            <div class="tool-dot" style="background:#60a5fa"></div>
+            <span class="tool-badge tb-free">Free</span>
+          </div>
+          <div class="tool-name">CapCut</div>
+          <div class="tool-desc">Fast reels, shorts, and social content.</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-item-top">
+            <div class="tool-dot" style="background:#ef4444"></div>
+            <span class="tool-badge tb-pro">Pro</span>
+          </div>
+          <div class="tool-name">Premiere Pro</div>
+          <div class="tool-desc">Industry NLE for client deliverables.</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-item-top">
+            <div class="tool-dot" style="background:#00c4cc"></div>
+            <span class="tool-badge tb-free">Free</span>
+          </div>
+          <div class="tool-name">Canva</div>
+          <div class="tool-desc">Thumbnails, graphics, social assets.</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-item-top">
+            <div class="tool-dot" style="background:#9b59b6"></div>
+            <span class="tool-badge tb-pro">Pro</span>
+          </div>
+          <div class="tool-name">After Effects</div>
+          <div class="tool-desc">Motion graphics and title animations.</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-item-top">
+            <div class="tool-dot" style="background:#60a5fa"></div>
+            <span class="tool-badge tb-pro">Pro</span>
+          </div>
+          <div class="tool-name">Epidemic Sound</div>
+          <div class="tool-desc">Royalty-free music & SFX library.</div>
+        </div>
+      </div>
+
+      <!-- LINKS -->
+      <div class="section-row" id="links">
+        <div class="section-row-line"></div>
+        <div class="section-row-label">Important Links</div>
+        <div class="section-row-line"></div>
+      </div>
+
+      <div class="links-grid">
+        <a class="link-row" href="https://www.youtube.com" target="_blank">
+          <div class="link-row-icon" style="background:#ff000022">▶️</div>
+          <div class="link-row-info">
+            <div class="link-row-name">YouTube Channel</div>
+            <div class="link-row-url">youtube.com/@yourchannel</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+        <a class="link-row" href="https://www.instagram.com" target="_blank">
+          <div class="link-row-icon" style="background:#e1306c22">📸</div>
+          <div class="link-row-info">
+            <div class="link-row-name">Instagram</div>
+            <div class="link-row-url">instagram.com/@yourhandle</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+        <a class="link-row" href="https://www.twitter.com" target="_blank">
+          <div class="link-row-icon" style="background:#1d9bf022">🐦</div>
+          <div class="link-row-info">
+            <div class="link-row-name">X / Twitter</div>
+            <div class="link-row-url">twitter.com/@yourhandle</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+        <a class="link-row" href="https://www.facebook.com" target="_blank">
+          <div class="link-row-icon" style="background:#1877f222">👥</div>
+          <div class="link-row-info">
+            <div class="link-row-name">Facebook Page</div>
+            <div class="link-row-url">facebook.com/yourpage</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+        <a class="link-row" href="https://www.fiverr.com" target="_blank">
+          <div class="link-row-icon" style="background:#1dbf7322">💼</div>
+          <div class="link-row-info">
+            <div class="link-row-name">Fiverr Gig</div>
+            <div class="link-row-url">fiverr.com/yourprofile</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+        <a class="link-row" href="https://www.upwork.com" target="_blank">
+          <div class="link-row-icon" style="background:#14a80022">🏢</div>
+          <div class="link-row-info">
+            <div class="link-row-name">Upwork Profile</div>
+            <div class="link-row-url">upwork.com/freelancers/you</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+        <a class="link-row" href="https://www.blackmagicdesign.com/products/davinciresolve" target="_blank">
+          <div class="link-row-icon" style="background:#c8a84b22">🎬</div>
+          <div class="link-row-info">
+            <div class="link-row-name">DaVinci Resolve</div>
+            <div class="link-row-url">blackmagicdesign.com</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+        <a class="link-row" href="https://www.epidemicsound.com" target="_blank">
+          <div class="link-row-icon" style="background:#60a5fa22">🎵</div>
+          <div class="link-row-info">
+            <div class="link-row-name">Epidemic Sound</div>
+            <div class="link-row-url">epidemicsound.com</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+        <a class="link-row" href="https://www.pexels.com/videos" target="_blank">
+          <div class="link-row-icon" style="background:#05a08122">🎥</div>
+          <div class="link-row-info">
+            <div class="link-row-name">Free Stock Footage</div>
+            <div class="link-row-url">pexels.com/videos</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+        <a class="link-row" href="https://www.canva.com" target="_blank">
+          <div class="link-row-icon" style="background:#00c4cc22">🖼️</div>
+          <div class="link-row-info">
+            <div class="link-row-name">Canva</div>
+            <div class="link-row-url">canva.com</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+        <a class="link-row" href="https://www.internshala.com" target="_blank">
+          <div class="link-row-icon" style="background:#ff704322">📋</div>
+          <div class="link-row-info">
+            <div class="link-row-name">Internshala</div>
+            <div class="link-row-url">internshala.com</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+        <a class="link-row" href="mailto:your@email.com">
+          <div class="link-row-icon" style="background:#ef444422">✉️</div>
+          <div class="link-row-info">
+            <div class="link-row-name">Email Me</div>
+            <div class="link-row-url">your@email.com</div>
+          </div>
+          <span class="link-row-arr">→</span>
+        </a>
+      </div>
+
+      <div style="height: 40px"></div>
+    </div><!-- /info-row -->
+  </div><!-- /scroll-area -->
+
+  <!-- BOTTOM INPUT BAR (like claude.ai) -->
+  <div class="bottom-bar">
+    <div class="input-shell">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#555" stroke-width="1.8" style="flex-shrink:0">
+        <circle cx="7" cy="7" r="5"/><path d="M12 12l2.5 2.5"/>
+      </svg>
+      <input type="text" placeholder="Search links, tools, or ask anything about my work…"/>
+      <div class="input-actions">
+        <button class="ia-btn" title="Attach">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M13.5 8.5l-6 6a4 4 0 01-5.7-5.7l7-7a2.5 2.5 0 013.5 3.5l-7 7a1 1 0 01-1.4-1.4l6-6"/>
+          </svg>
+        </button>
+        <button class="ia-send" onclick="handleSearch()">↑</button>
+      </div>
+    </div>
+    <div class="input-hint">Press Enter to search · Built by Yuvraj verma · Powered by DaVinci Resolve</div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+  // Animate DaVinci playhead
+  const ph = document.getElementById('dv-ph');
+  let pos = 10;
+  setInterval(() => {
+    pos = pos >= 90 ? 3 : pos + 0.4;
+    if (ph) ph.style.left = pos + '%';
+  }, 55);
+
+  // Sidebar active state
+  document.querySelectorAll('.sb-item').forEach(el => {
+    el.addEventListener('click', function(e) {
+      document.querySelectorAll('.sb-item').forEach(x => x.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+
+  // Smooth scroll for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', function(e) {
+      const id = this.getAttribute('href').slice(1);
+      const target = document.getElementById(id);
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  // Search bar keyboard
+  document.querySelector('.input-shell input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleSearch();
+  });
+
+  function handleSearch() {
+    const val = document.querySelector('.input-shell input').value.trim().toLowerCase();
+    if (!val) return;
+    // Simple navigation based on keyword
+    if (val.includes('davinci') || val.includes('resolve') || val.includes('software')) {
+      document.getElementById('davinci').scrollIntoView({ behavior: 'smooth' });
+    } else if (val.includes('tool') || val.includes('capcut') || val.includes('premiere')) {
+      document.getElementById('tools').scrollIntoView({ behavior: 'smooth' });
+    } else if (val.includes('link') || val.includes('fiverr') || val.includes('youtube') || val.includes('instagram')) {
+      document.getElementById('links').scrollIntoView({ behavior: 'smooth' });
+    } else {
+      document.getElementById('hero').scrollIntoView({ behavior: 'smooth' });
+    }
+    document.querySelector('.input-shell input').value = '';
+  }
+</script>
+
+</body>
+</html>

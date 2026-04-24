@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>YUVE CREATIONS — Video Editor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #060608;
+      --surface:  #0e0e12;
+      --card:     #13131a;
+      --border:   #1e1e2a;
+      --text:     #eceaf3;
+      --muted:    #6b6880;
+      --accent:   #f7bb07;
+      --accent2:  #5c8ef5;
+      --red:      #e85c4a;
+    }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Instrument Sans', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ─── CURSOR ─── */
+    #cursor {
+      position: fixed;
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%,-50%);
+      transition: width .2s, height .2s;
+      mix-blend-mode: difference;
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1px solid rgba(200,168,75,.4);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%,-50%);
+      transition: transform .18s ease, width .25s, height .25s;
+    }
+
+    /* ─── NOISE ─── */
+    body::before {
+      content:'';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+      pointer-events: none; opacity:.35; z-index: 0;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.2rem 3rem;
+      background: rgba(6,6,8,.85);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--accent); }
+
+    .nav-links {
+      display: flex; gap: 2rem;
+      list-style: none;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .82rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-cta {
+      background: var(--accent);
+      color: #000 !important;
+      padding: .45rem 1.1rem;
+      border-radius: 6px;
+      font-weight: 600 !important;
+      letter-spacing: 1px !important;
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;        /* ← CENTERED */
+      justify-content: center;
+      text-align: center;         /* ← CENTERED */
+      padding: 0 2rem;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    /* orbs */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      pointer-events: none;
+      animation: drift 10s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 600px; height: 600px; background: rgba(200,168,75,.07); top: -5%; right: -100px; }
+    .orb-2 { width: 500px; height: 500px; background: rgba(92,142,245,.05); bottom: 0; left: -100px; animation-delay: -4s; }
+    .orb-3 { width: 300px; height: 300px; background: rgba(232,92,74,.04); top: 35%; left: 50%; transform: translateX(-50%); animation-delay: -7s; }
+
+    @keyframes drift {
+      from { transform: translateY(0) scale(1); }
+      to   { transform: translateY(-28px) scale(1.05); }
+    }
+
+    /* ghost underlay text */
+    .hero-underlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -52%);
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(8rem, 22vw, 20rem);
+      line-height: .88;
+      letter-spacing: -6px;
+      text-align: center;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(200,168,75,.06);
+      pointer-events: none;
+      z-index: 0;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .hero-tag {
+      position: relative; z-index: 2;
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(200,168,75,.1);
+      border: 1px solid rgba(200,168,75,.25);
+      border-radius: 100px;
+      padding: .35rem .9rem;
+      font-size: .72rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.8rem;
+      animation: fadeUp .7s ease both;
+    }
+    .hero-tag::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.4; transform:scale(.7); }
+    }
+
+    .hero h1 {
+      position: relative; z-index: 2;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(4.5rem, 13vw, 10rem);
+      line-height: .92;
+      letter-spacing: -4px;
+      text-align: center;
+      animation: fadeUp .7s .1s ease both;
+    }
+    .hero h1 .line2 { color: var(--accent); }
+
+    .hero-sub {
+      position: relative; z-index: 2;
+      max-width: 520px;
+      margin: 1.6rem auto 0;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.75;
+      text-align: center;
+      animation: fadeUp .7s .2s ease both;
+    }
+
+    .hero-actions {
+      position: relative; z-index: 2;
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 2.5rem;
+      animation: fadeUp .7s .3s ease both;
+    }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: var(--accent);
+      color: #000;
+      text-decoration: none;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: .82rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: .85rem 1.8rem;
+      border-radius: 8px;
+      transition: transform .18s, box-shadow .18s;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(200,168,75,.3);
+    }
+
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: .82rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: .85rem 1.8rem;
+      border-radius: 8px;
+      transition: border-color .18s;
+    }
+    .btn-ghost:hover { border-color: var(--muted); }
+
+    /* scroll hint — bottom centre */
+    .scroll-hint {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex; align-items: center; gap: .7rem;
+      color: var(--muted);
+      font-size: .68rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      z-index: 2;
+      animation: fadeUp .7s .5s ease both;
+    }
+    .scroll-line {
+      width: 40px; height: 1px;
+      background: var(--muted);
+      position: relative; overflow: hidden;
+    }
+    .scroll-line::after {
+      content: '';
+      position: absolute; top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: var(--accent);
+      animation: scanline 2s infinite;
+    }
+    @keyframes scanline { to { left: 100%; } }
+
+    /* ─── SECTIONS ─── */
+    section {
+      position: relative; z-index: 1;
+      padding: 6rem 3rem;
+    }
+
+    .section-label {
+      font-size: .7rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      display: flex; align-items: center; gap: .8rem;
+    }
+    .section-label::before {
+      content: '';
+      width: 28px; height: 1px;
+      background: var(--accent);
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      line-height: 1.05;
+      letter-spacing: -1px;
+      margin-bottom: 1rem;
+    }
+
+    .section-desc {
+      color: var(--muted);
+      max-width: 520px;
+      line-height: 1.8;
+      font-size: .95rem;
+    }
+
+    /* ─── STATS ─── */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 5rem;
+    }
+    .stat {
+      background: var(--card);
+      padding: 2rem;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: .72rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-top: .4rem;
+    }
+
+    /* ─── DAVINCI ─── */
+    .davinci-section {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .davinci-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      margin-top: 3.5rem;
+      align-items: center;
+    }
+    .dv-window {
+      background: #1a1a1f;
+      border: 1px solid #2a2a35;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 40px 80px rgba(0,0,0,.6);
+    }
+    .dv-titlebar {
+      background: #111116;
+      padding: .55rem 1rem;
+      display: flex; align-items: center; gap: .5rem;
+      border-bottom: 1px solid #222228;
+    }
+    .dv-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dv-dot.r { background: #e85c4a; }
+    .dv-dot.y { background: #f0b429; }
+    .dv-dot.g { background: #56c264; }
+    .dv-title { flex: 1; text-align: center; font-size: .65rem; color: #555; letter-spacing: 1px; }
+    .dv-body { display: flex; height: 240px; }
+    .dv-left {
+      width: 52px;
+      background: #0e0e13;
+      border-right: 1px solid #1e1e28;
+      display: flex; flex-direction: column;
+      align-items: center; padding: .8rem 0; gap: .8rem;
+    }
+    .dv-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .dv-icon.active { background: var(--accent); color: #000; font-size: 10px; font-weight: 700; }
+    .dv-icon:not(.active) { background: #1e1e28; color: #555; }
+    .dv-main { flex: 1; background: #111116; position: relative; }
+    .dv-preview {
+      height: 60%;
+      background: linear-gradient(135deg, #1a1a24 0%, #0e0e18 100%);
+      border-bottom: 1px solid #1e1e28;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .dv-play-btn {
+      width: 40px; height: 40px;
+      background: rgba(200,168,75,.15);
+      border: 1px solid rgba(200,168,75,.3);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent); font-size: 14px;
+    }
+    .dv-timeline { height: 40%; padding: .5rem; display: flex; flex-direction: column; gap: .3rem; }
+    .dv-track { height: 14px; border-radius: 3px; position: relative; overflow: hidden; }
+    .dv-track-v { background: rgba(92,142,245,.2); }
+    .dv-track-a { background: rgba(86,194,100,.15); }
+    .dv-track-c { background: rgba(200,168,75,.12); }
+    .dv-clip { position: absolute; top: 0; height: 100%; border-radius: 3px; }
+    .dv-track-v .dv-clip { background: #5c8ef5; left: 5%; width: 30%; }
+    .dv-track-v .dv-clip:nth-child(2) { background: #4a7de0; left: 37%; width: 45%; }
+    .dv-track-a .dv-clip { background: #56c264; left: 3%; width: 70%; opacity: .7; }
+    .dv-track-c .dv-clip { background: var(--accent); left: 10%; width: 20%; opacity: .8; }
+    .dv-playhead { position: absolute; top: 0; left: 28%; height: 100%; width: 1px; background: var(--red); z-index: 5; }
+    .dv-right {
+      width: 140px; background: #0e0e13; border-left: 1px solid #1e1e28;
+      padding: .7rem .6rem; display: flex; flex-direction: column; gap: .5rem;
+    }
+    .dv-panel-title { font-size: .55rem; color: #555; letter-spacing: 1px; text-transform: uppercase; margin-bottom: .2rem; }
+    .dv-knob-row { display: flex; gap: .4rem; align-items: center; }
+    .dv-knob { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(var(--accent) 0deg 200deg, #222 200deg 360deg); box-shadow: 0 0 0 2px #1e1e28; }
+    .dv-knob-label { font-size: .5rem; color: #666; }
+    .dv-bar-row { display: flex; gap: .2rem; align-items: flex-end; height: 28px; }
+    .dv-bar { width: 6px; border-radius: 2px; background: var(--accent); opacity: .6; }
+    .davinci-info { display: flex; flex-direction: column; gap: 1.4rem; }
+    .davinci-badge {
+      display: inline-flex; align-items: center; gap: .7rem;
+      background: rgba(200,168,75,.08); border: 1px solid rgba(200,168,75,.2);
+      border-radius: 8px; padding: .6rem 1rem; width: fit-content;
+    }
+    .davinci-badge-icon { font-size: 1.4rem; }
+    .davinci-badge-text { font-size: .75rem; color: var(--accent); letter-spacing: 1px; }
+    .feature-list { display: flex; flex-direction: column; gap: .8rem; list-style: none; }
+    .feature-list li { display: flex; align-items: flex-start; gap: .8rem; font-size: .9rem; color: var(--muted); line-height: 1.5; }
+    .feature-list li::before { content: '▸'; color: var(--accent); flex-shrink: 0; margin-top: 1px; }
+    .feature-list li strong { color: var(--text); }
+    .dv-download-btn {
+      display: inline-flex; align-items: center; gap: .6rem;
+      background: var(--accent); color: #000; text-decoration: none;
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: .8rem;
+      letter-spacing: 1px; text-transform: uppercase;
+      padding: .8rem 1.6rem; border-radius: 8px; width: fit-content;
+      transition: transform .18s, box-shadow .18s;
+    }
+    .dv-download-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(200,168,75,.3); }
+
+    /* ─── TOOLS ─── */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-top: 3rem;
+    }
+    .tool-card {
+      background: var(--card); padding: 1.8rem;
+      display: flex; flex-direction: column; gap: .8rem;
+      transition: background .2s;
+    }
+    .tool-card:hover { background: #191924; }
+    .tool-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+    .tool-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: .95rem; }
+    .tool-desc { font-size: .78rem; color: var(--muted); line-height: 1.6; }
+    .tool-tag { display: inline-block; font-size: .62rem; letter-spacing: 1px; text-transform: uppercase; padding: .25rem .65rem; border-radius: 4px; width: fit-content; margin-top: auto; }
+    .tag-free { background: rgba(86,194,100,.12); color: #56c264; }
+    .tag-pro  { background: rgba(200,168,75,.12); color: var(--accent); }
+    .tag-main { background: rgba(200,168,75,.25); color: var(--accent); border: 1px solid rgba(200,168,75,.4); }
+
+    /* ─── LINKS ─── */
+    .links-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-top: 3rem;
+    }
+    .link-card {
+      display: flex; align-items: center; gap: 1rem;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.1rem 1.3rem;
+      text-decoration: none; color: var(--text);
+      transition: border-color .18s, transform .18s, background .18s;
+    }
+    .link-card:hover { border-color: var(--accent); transform: translateY(-2px); background: #15151e; }
+    .link-icon { width: 40px; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0; }
+    .link-info { flex: 1; }
+    .link-name { font-weight: 500; font-size: .9rem; }
+    .link-url  { font-size: .7rem; color: var(--muted); margin-top: 2px; }
+    .link-arrow { color: var(--muted); transition: color .18s, transform .18s; }
+    .link-card:hover .link-arrow { color: var(--accent); transform: translateX(3px); }
+
+    /* ─── FOOTER ─── */
+    footer {
+      position: relative; z-index: 1;
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 3rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .footer-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem; letter-spacing: 2px; color: var(--muted); }
+    .footer-logo span { color: var(--accent); }
+    .footer-right { font-size: .72rem; color: var(--muted); letter-spacing: 1px; }
+
+    /* ─── ANIMATIONS ─── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 900px) {
+      nav { padding: 1rem 1.5rem; }
+      .nav-links { display: none; }
+      section, footer { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .davinci-grid { grid-template-columns: 1fr; }
+      .stats-bar { grid-template-columns: 1fr 1fr; }
+      .hero h1 { font-size: 3.8rem; letter-spacing: -2px; }
+      .hero-underlay { font-size: 7rem; }
+    }
+    @media (max-width: 500px) {
+      .hero h1 { font-size: 3rem; }
+      .hero-underlay { display: none; }
+      .stats-bar { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#"><span>YUVE</span> CREATIONS</a>
+  <ul class="nav-links">
+    <li><a href="#software">Software</a></li>
+    <li><a href="#tools">Tools</a></li>
+    <li><a href="#links">Links</a></li>
+    <li><a href="#contact" class="nav-cta">Hire Me</a></li>
+  </ul>
+</nav>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <!-- ghost underlay watermark -->
+  <div class="hero-underlay">VIDEO<br>EDITOR</div>
+
+  <div class="hero-tag">Available for Projects</div>
+
+  <h1>
+    VIDEO<br>
+    <span class="line2">EDITOR</span>
+  </h1>
+
+  <p class="hero-sub">
+    Crafting cinematic stories through precision cuts, colour science, and motion design.
+    Powered by <strong style="color:var(--accent)">DaVinci Resolve</strong> — the industry's gold standard.
+  </p>
+
+  <div class="hero-actions">
+    <a href="#links" class="btn-primary">▶ &nbsp;View Work</a>
+    <a href="#contact" class="btn-ghost">Get in Touch →</a>
+  </div>
+
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    Scroll to explore
+  </div>
+</section>
+
+<!-- ── STATS ── -->
+<section style="padding-top:3rem; padding-bottom:3rem;">
+  <div class="stats-bar reveal">
+    <div class="stat">
+      <div class="stat-num">50<span style="font-size:1.5rem">+</span></div>
+      <div class="stat-label">Projects Done</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">3<span style="font-size:1.5rem">+</span></div>
+      <div class="stat-label">Years Experience</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">4K</div>
+      <div class="stat-label">Max Resolution</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">∞</div>
+      <div class="stat-label">Creative Vision</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── DAVINCI ── -->
+<section class="davinci-section" id="software">
+  <div class="section-label">Primary Software</div>
+  <div class="section-title">DaVinci Resolve</div>
+  <p class="section-desc">The world's most advanced colour corrector, professional video editor, and visual effects suite — all in one.</p>
+
+  <div class="davinci-grid reveal">
+    <div class="davinci-visual">
+      <div class="dv-window">
+        <div class="dv-titlebar">
+          <div class="dv-dot r"></div>
+          <div class="dv-dot y"></div>
+          <div class="dv-dot g"></div>
+          <div class="dv-title">DaVinci Resolve 19 — Untitled Project</div>
+        </div>
+        <div class="dv-body">
+          <div class="dv-left">
+            <div class="dv-icon active">✂</div>
+            <div class="dv-icon">🎨</div>
+            <div class="dv-icon">✨</div>
+            <div class="dv-icon">🎵</div>
+            <div class="dv-icon">📤</div>
+          </div>
+          <div class="dv-main">
+            <div class="dv-preview"><div class="dv-play-btn">▶</div></div>
+            <div class="dv-timeline">
+              <div class="dv-track dv-track-v">
+                <div class="dv-clip"></div>
+                <div class="dv-clip"></div>
+                <div class="dv-playhead"></div>
+              </div>
+              <div class="dv-track dv-track-a"><div class="dv-clip"></div></div>
+              <div class="dv-track dv-track-c"><div class="dv-clip"></div></div>
+            </div>
+          </div>
+          <div class="dv-right">
+            <div class="dv-panel-title">Color Wheels</div>
+            <div class="dv-knob-row">
+              <div class="dv-knob" style="background:conic-gradient(#5c8ef5 0deg 120deg,#222 120deg 360deg)"></div>
+              <div class="dv-knob-label">Lift</div>
+            </div>
+            <div class="dv-knob-row">
+              <div class="dv-knob" style="background:conic-gradient(var(--accent) 0deg 200deg,#222 200deg 360deg)"></div>
+              <div class="dv-knob-label">Gamma</div>
+            </div>
+            <div class="dv-knob-row">
+              <div class="dv-knob" style="background:conic-gradient(#e85c4a 0deg 260deg,#222 260deg 360deg)"></div>
+              <div class="dv-knob-label">Gain</div>
+            </div>
+            <div class="dv-panel-title" style="margin-top:.5rem">Levels</div>
+            <div class="dv-bar-row">
+              <div class="dv-bar" style="height:60%"></div>
+              <div class="dv-bar" style="height:80%"></div>
+              <div class="dv-bar" style="height:100%"></div>
+              <div class="dv-bar" style="height:75%"></div>
+              <div class="dv-bar" style="height:45%"></div>
+              <div class="dv-bar" style="height:90%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="davinci-info">
+      <div class="davinci-badge">
+        <span class="davinci-badge-icon">🎬</span>
+        <span class="davinci-badge-text">DaVinci Studio 20</span>
+      </div>
+      <ul class="feature-list">
+        <li><strong>Hollywood-grade Colour Science</strong> — same tools used in blockbuster films, right on your desktop.</li>
+        <li><strong>Fusion VFX</strong> — built-in node-based compositing and motion graphics.</li>
+        <li><strong>Fairlight Audio</strong> — professional DAW integrated directly into the timeline.</li>
+        <li><strong>Cut & Edit Pages</strong> — fast-cut assembly and full-featured editorial page in one app.</li>
+        <li><strong>AI-powered Tools</strong> — Magic Mask, Speed Warp, Voice Isolation and more.</li>
+        <li><strong>Free Forever</strong> — no subscription, no watermark, no compromise.</li>
+      </ul>
+      <a class="dv-download-btn" href="https://www.blackmagicdesign.com/products/davinciresolve" target="_blank" rel="noopener">
+        ↓ &nbsp;Contact Now
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ── TOOLS ── -->
+<section id="tools">
+  <div class="section-label">Toolkit</div>
+  <div class="section-title reveal">Software & Tools I Use</div>
+  <p class="section-desc reveal">Everything from cutting to colour to motion — here's my full stack.</p>
+
+  <div class="tools-grid reveal">
+    <div class="tool-card">
+      <div class="tool-icon" style="background:rgba(200,168,75,.12);">🎬</div>
+      <div class="tool-name">DaVinci Resolve</div>
+      <div class="tool-desc">Primary Software, colour grading, Cuts, and audio mixing.</div>
+      <span class="tool-tag tag-main">Market's Best</span>
+    </div>
+    <div class="tool-card">
+      <div class="tool-icon" style="background:rgba(92,142,245,.12);">🪄</div>
+      <div class="tool-name">Fusion</div>
+      <div class="tool-desc">Motion Graphics, compositing, and short-form Animation.</div>
+      <span class="tool-tag tag-free">Visuals</span>
+    </div>
+    <div class="tool-card">
+      <div class="tool-icon" style="background:rgba(232,92,74,.12);">🤖</div>
+      <div class="tool-name">Artificial Intelligence</div>
+      <div class="tool-desc">We use best possible AI tools to generate content.</div>
+      <span class="tool-tag tag-pro">AI</span>
+    </div>
+    <div class="tool-card">
+      <div class="tool-icon" style="background:rgba(108,122,204,.12);">🖼️</div>
+      <div class="tool-name">Photoshop</div>
+      <div class="tool-desc">Thumbnails, graphics, and social media assets.</div>
+      <span class="tool-tag tag-free">Images</span>
+    </div>
+    <div class="tool-card">
+      <div class="tool-icon" style="background:rgba(200,168,75,.12);">✨</div>
+      <div class="tool-name">SaaS Animations</div>
+      <div class="tool-desc">SaaS-level animation to take your content to the next level.</div>
+      <span class="tool-tag tag-pro">Pro</span>
+    </div>
+    <div class="tool-card">
+      <div class="tool-icon" style="background:rgba(92,142,245,.12);">🎵</div>
+      <div class="tool-name">Epidemic Sound</div>
+      <div class="tool-desc">Royalty-free music and SFX for all projects.</div>
+      <span class="tool-tag tag-pro">Pro</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── LINKS ── -->
+<section id="links" style="background:var(--surface); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+  <div class="section-label">Quick Access</div>
+  <div class="section-title reveal">Important Links</div>
+  <p class="section-desc reveal">All the platforms, tools, and resources in one place.</p>
+
+  <div class="links-grid reveal">
+    <a class="link-card" href="https://www.youtube.com" target="_blank" rel="noopener">
+      <div class="link-icon" style="background:rgba(232,92,74,.15);">▶️</div>
+      <div class="link-info"><div class="link-name">YouTube Channel</div><div class="link-url">youtube.com/@yourchannel</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+    <a class="link-card" href="https://www.instagram.com" target="_blank" rel="noopener">
+      <div class="link-icon" style="background:rgba(220,120,160,.15);">📸</div>
+      <div class="link-info"><div class="link-name">Instagram</div><div class="link-url">instagram.com/@yourhandle</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+    <a class="link-card" href="https://www.twitter.com" target="_blank" rel="noopener">
+      <div class="link-icon" style="background:rgba(92,142,245,.15);">🐦</div>
+      <div class="link-info"><div class="link-name">X / Twitter</div><div class="link-url">twitter.com/@yourhandle</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+    <a class="link-card" href="https://www.facebook.com" target="_blank" rel="noopener">
+      <div class="link-icon" style="background:rgba(24,119,242,.15);">👥</div>
+      <div class="link-info"><div class="link-name">Facebook Page</div><div class="link-url">facebook.com/yourpage</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+    <a class="link-card" href="https://www.fiverr.com" target="_blank" rel="noopener">
+      <div class="link-icon" style="background:rgba(26,182,103,.15);">💼</div>
+      <div class="link-info"><div class="link-name">Fiverr Gig</div><div class="link-url">fiverr.com/yourprofile</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+    <a class="link-card" href="https://www.upwork.com" target="_blank" rel="noopener">
+      <div class="link-icon" style="background:rgba(20,190,123,.15);">🏢</div>
+      <div class="link-info"><div class="link-name">Upwork Profile</div><div class="link-url">upwork.com/freelancers/you</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+    <a class="link-card" href="https://www.blackmagicdesign.com/products/davinciresolve" target="_blank" rel="noopener">
+      <div class="link-icon" style="background:rgba(200,168,75,.15);">🎬</div>
+      <div class="link-info"><div class="link-name">DaVinci Resolve</div><div class="link-url">blackmagicdesign.com</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+    <a class="link-card" href="https://www.epidemicsound.com" target="_blank" rel="noopener">
+      <div class="link-icon" style="background:rgba(92,142,245,.15);">🎵</div>
+      <div class="link-info"><div class="link-name">Epidemic Sound</div><div class="link-url">epidemicsound.com</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+    <a class="link-card" href="https://www.pexels.com/videos" target="_blank" rel="noopener">
+      <div class="link-icon" style="background:rgba(86,194,100,.15);">🎥</div>
+      <div class="link-info"><div class="link-name">Free Stock Footage</div><div class="link-url">pexels.com/videos</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+    <a class="link-card" href="https://www.canva.com" target="_blank" rel="noopener">
+      <div class="link-icon" style="background:rgba(0,200,255,.1);">🖼️</div>
+      <div class="link-info"><div class="link-name">Canva</div><div class="link-url">canva.com</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+    <a class="link-card" href="https://www.internshala.com" target="_blank" rel="noopener">
+      <div class="link-icon" style="background:rgba(255,140,50,.12);">📋</div>
+      <div class="link-info"><div class="link-name">Internshala</div><div class="link-url">internshala.com</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+    <a class="link-card" href="https://mail.google.com" target="_blank" rel="noopener" id="contact">
+      <div class="link-icon" style="background:rgba(232,92,74,.12);">✉️</div>
+      <div class="link-info"><div class="link-name">Email Me</div><div class="link-url">your@email.com</div></div>
+      <span class="link-arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-logo"><span>YUVE</span> CREATIONS</div>
+  <div class="footer-right">© 2026 &nbsp;·&nbsp; Built for Creators &nbsp;·&nbsp; Powered by DaVinci Resolve</div>
+</footer>
+
+<script>
+  // Cursor
+  const cursor = document.getElementById('cursor');
+  const ring   = document.getElementById('cursor-ring');
+  let mx=0, my=0, rx=0, ry=0;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx+'px'; cursor.style.top = my+'px';
+  });
+  (function animRing(){ rx+=(mx-rx)*.12; ry+=(my-ry)*.12; ring.style.left=rx+'px'; ring.style.top=ry+'px'; requestAnimationFrame(animRing); })();
+  document.querySelectorAll('a,button').forEach(el=>{
+    el.addEventListener('mouseenter',()=>{ cursor.style.width='16px'; cursor.style.height='16px'; ring.style.width='52px'; ring.style.height='52px'; });
+    el.addEventListener('mouseleave',()=>{ cursor.style.width='10px'; cursor.style.height='10px'; ring.style.width='36px'; ring.style.height='36px'; });
+  });
+
+  // Scroll reveal
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target); } });
+  }, { threshold:.12 });
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+  // DaVinci playhead
+  const ph = document.querySelector('.dv-playhead');
+  if(ph){ let p=28; setInterval(()=>{ p=(p>=90)?5:p+0.4; ph.style.left=p+'%'; },50); }
+</script>
+</body>
+</html>
